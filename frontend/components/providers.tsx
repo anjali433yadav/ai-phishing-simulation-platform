@@ -85,14 +85,19 @@ function AuthProvider({ children }: { children: ReactNode }) {
   });
   const value: AuthState = {
     user: me.data ?? null,
-    orgName: extra.orgName || orgs.data?.find((o) => o.id === me.data?.org_id)?.name || "",
+    // Superadmins operate at platform level and should not inherit the seed tenant's label.
+    orgName: me.data?.role === "super_admin"
+      ? ""
+      : extra.orgName || orgs.data?.find((o) => o.id === me.data?.org_id)?.name || "",
     demoMode: status.data?.demo_mode ?? extra.demoMode,
     loading: me.isLoading,
     setSession: (s) => {
       setCsrf(s.csrf_token);
-      setExtra({ orgName: s.org_name, demoMode: s.demo_mode });
+      const orgName = s.user.role === "super_admin" ? "" : s.org_name;
+      setExtra({ orgName, demoMode: s.demo_mode });
       try {
-        sessionStorage.setItem("pg-org", s.org_name);
+        if (orgName) sessionStorage.setItem("pg-org", orgName);
+        else sessionStorage.removeItem("pg-org");
       } catch {}
       qc.setQueryData(["me"], s.user);
     },
